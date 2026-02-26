@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  /* Define the custom animation directly here */
+  --animate-scroll: scroll 30s linear infinite;
+
+  @keyframes scroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+}
+
+/* Note: We don't need to define colors like 'bg-primary' manually in v4 
+  if we just use standard classes like 'bg-blue-600'. 
+  If you really want custom names, add them inside the @theme block above.
+*/
+@variant dark (&:where(.dark, .dark *));
