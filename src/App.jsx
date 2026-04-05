@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Outlet } from "react-router-dom";
 
 // Component Imports
 import Navbar from "./components/Navbar";
@@ -11,8 +11,6 @@ import Jobs from "./pages/Jobs";
 import JobDetails from "./pages/JobDetails";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
-import RecruiterLogin from "./pages/RecruiterLogin";
-import RecruiterSignup from "./pages/RecruiterSignup";
 import EmployerDashboard from "./pages/EmployerDashboard";
 import PostJob from "./pages/PostJob";
 import UserProfile from "./pages/UserProfile";
@@ -26,46 +24,43 @@ const Services = () => (
   </div>
 );
 
+// --- Layouts ---
+const MainLayout = () => {
+  return (
+    <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-gray-900 dark:text-white transition-colors duration-300 font-sans">
+      <Navbar />
+      <main className="flex-grow">
+        <Outlet />
+      </main>
+      <Footer />
+    </div>
+  );
+};
+
 // --- Main App Component ---
 
 function App() {
   return (
     <Router>
-      <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-gray-900 dark:text-white transition-colors duration-300 font-sans">
-        <Navbar />
+      <Routes>
+        {/* Routes WITH Navbar and Footer */}
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/jobs" element={<Jobs />} />
+          <Route path="/jobs/:id" element={<JobDetails />} />
+          <Route path="/services" element={<Services />} />
+          
+          <Route path="/profile" element={<UserProfile />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/recruiter/dashboard" element={<EmployerDashboard />} />
+          <Route path="/recruiter/post-job" element={<PostJob />} />
+        </Route>
 
-        <main className="flex-grow">
-          <Routes>
-            {/* Landing Page */}
-            <Route path="/" element={<Home />} />
-
-            {/* Job Board Routes */}
-            <Route path="/jobs" element={<Jobs />} />
-            <Route path="/jobs/:id" element={<JobDetails />} />
-
-            {/* Utility & Auth Routes */}
-            <Route path="/services" element={<Services />} />
-
-            {/* These now point to your real files! */}
-            <Route path="/Login" element={<Login />} />
-            <Route path="/Signup" element={<Signup />} />
-            <Route path="/recruiter/login" element={<RecruiterLogin />} />
-            <Route path="/recruiter/signup" element={<RecruiterSignup />} />
-            <Route
-              path="/recruiter/dashboard"
-              element={<EmployerDashboard />}
-            />
-            <Route path="/recruiter/post-job" element={<PostJob />} />
-
-            {/* New Routes */}
-            <Route path="/profile" element={<UserProfile />} />
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/login" element={<AdminLogin />} />
-          </Routes>
-        </main>
-
-        <Footer />
-      </div>
+        {/* Auth & Standalone Routes (NO Navbar/Footer) */}
+        <Route path="/Login" element={<Login />} />
+        <Route path="/Signup" element={<Signup />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
+      </Routes>
     </Router>
   );
 }
