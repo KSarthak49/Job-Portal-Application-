@@ -1,18 +1,16 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 
-// 1. Component Imports
+// Component Imports
 import Navbar from "./components/Navbar";
-import Hero from "./components/Hero";
-import Companies from "./components/Companies";
-import Contact from "./components/Contact";
 import Footer from "./components/Footer";
 
-// 2. Page Imports (Now including Login and Signup!)
+// Page Imports
+import Home from "./pages/Home";
 import Jobs from "./pages/Jobs";
 import JobDetails from "./pages/JobDetails";
-import Login from "./pages/Login"; // Added real Login page
-import Signup from "./pages/Signup"; // Added real Signup page
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
 import RecruiterLogin from "./pages/RecruiterLogin";
 import RecruiterSignup from "./pages/RecruiterSignup";
 import EmployerDashboard from "./pages/EmployerDashboard";
@@ -21,18 +19,7 @@ import UserProfile from "./pages/UserProfile";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminLogin from "./pages/AdminLogin";
 
-// --- Page Composites & Placeholders ---
-
-// The Home page combines multiple sections
-const Home = () => (
-  <>
-    <Hero />
-    <Companies />
-    <Contact />
-  </>
-);
-
-// Placeholder for Services (since we haven't built a real one yet)
+// Placeholder for Services
 const Services = () => (
   <div className="pt-32 pb-20 min-h-screen flex items-center justify-center bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-white transition-colors duration-300">
     <h1 className="text-3xl font-bold">Our Services (Coming Soon)</h1>
