@@ -1,82 +1,119 @@
 /* eslint-disable no-unused-vars */
-/* eslint-disable no-empty */
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { jobs as initialMockJobs } from '../data/jobs';
+import { useAuth } from './AuthContext';
 
 const JobContext = createContext();
 
 export const JobProvider = ({ children }) => {
-  const [jobs, setJobs] = useState(() => {
-    try {
-      const savedJobs = localStorage.getItem('jobnova_jobs');
-      return savedJobs ? JSON.parse(savedJobs) : initialMockJobs;
-    } catch (error) {
-      console.warn("Storage access denied. Using temporary memory.");
-      return initialMockJobs;
-    }
-  });
+  const { token, user } = useAuth();
+  
+  const [jobs, setJobs] = useState([]);
+  const [applications, setApplications] = useState([]);
 
-  const [applications, setApplications] = useState(() => {
+  // Fetch all jobs
+  const fetchJobs = async () => {
     try {
-      const savedApps = localStorage.getItem('jobnova_applications');
-      return savedApps ? JSON.parse(savedApps) : [];
-    } catch (error) {
-      return [];
+      const res = await fetch('/api/jobs');
+      const data = await res.json();
+      setJobs(data);
+    } catch (err) {
+      console.error("Error fetching jobs", err);
     }
-  });
+  };
+
+  // Fetch applications based on user role
+  const fetchApplications = async () => {
+    if (!token || !user) return;
+    try {
+      const endpoint = user.role === 'employer' ? '/api/applications/employer' : '/api/applications/user';
+      const res = await fetch(endpoint, {
+        headers: {
+          'x-auth-token': token
+        }
+      });
+      const data = await res.json();
+      setApplications(data);
+    } catch (err) {
+      console.error("Error fetching applications", err);
+    }
+  };
 
   useEffect(() => {
+    fetchJobs();
+  }, []);
+
+  useEffect(() => {
+    if(token && user) {
+        fetchApplications();
+    } else {
+        setApplications([]);
+    }
+  }, [token, user]);
+
+  const addJob = async (jobData) => {
     try {
-      localStorage.setItem('jobnova_jobs', JSON.stringify(jobs));
-      localStorage.setItem('jobnova_applications', JSON.stringify(applications));
-    } catch (error) { }
-  }, [jobs, applications]);
-
-  const addJob = (newJob) => {
-    const jobWithMeta = {
-      ...newJob,
-      id: Date.now(),
-      posted: 'Just now',
-      applicants: 0, // NEW: Start with 0 applicants
-      logo: `https://ui-avatars.com/api/?name=${encodeURIComponent(newJob.company)}&background=random&color=fff`
-    };
-    setJobs([jobWithMeta, ...jobs]);
+      const res = await fetch('/api/jobs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-auth-token': token
+        },
+        body: JSON.stringify(jobData)
+      });
+      const newJob = await res.json();
+      setJobs([newJob, ...jobs]);
+      return newJob;
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
   };
 
-  // NEW: Function to track an application
-  const applyForJob = (jobId, userDetails) => {
-    // 1. Create the application record
-    const newApplication = {
-      id: Date.now(),
-      jobId,
-      ...userDetails,
-      status: 'Pending',
-      appliedAt: new Date().toISOString()
-    };
+  const applyForJob = async (jobId, formData) => {
+    try {
+      // formData is a FormData object containing 'resume' file and other fields
+      const res = await fetch(`/api/applications/${jobId}`, {
+        method: 'POST',
+        headers: {
+            'x-auth-token': token
+        },
+        body: formData // Must NOT set Content-Type header manually for FormData to work
+      });
 
-    setApplications(prev => [newApplication, ...prev]);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.msg || 'Application failed');
 
-    // 2. Increase the applicant count on the job
-    setJobs(prevJobs =>
-      prevJobs.map(job =>
-        job.id === jobId
-          ? { ...job, applicants: (job.applicants || 0) + 1 }
-          : job
-      )
-    );
+      await fetchApplications(); // Refresh applications list
+      await fetchJobs(); // Refresh job listing to get updated applicant count
+      
+      return data;
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
   };
 
-  // NEW: Admin capability to delete a job
-  const deleteJob = (jobId) => {
-    setJobs(prev => prev.filter(job => job.id !== jobId));
-    setApplications(prev => prev.filter(app => app.jobId !== jobId));
+  const deleteJob = async (jobId) => {
+    try {
+      const res = await fetch(`/api/jobs/${jobId}`, {
+        method: 'DELETE',
+        headers: {
+          'x-auth-token': token
+        }
+      });
+      if(!res.ok) throw new Error('Deletion failed');
+      
+      setJobs(prev => prev.filter(job => job.id !== jobId && job._id !== jobId));
+      setApplications(prev => prev.filter(app => app.jobId !== jobId && app.jobId?._id !== jobId));
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
   };
-
 
   return (
-    // Make sure to expose applyForJob and applications here!
-    <JobContext.Provider value={{ jobs, applications, addJob, applyForJob, deleteJob }}>
+    <JobContext.Provider value={{ jobs, applications, addJob, applyForJob, deleteJob, fetchJobs, fetchApplications }}>
       {children}
     </JobContext.Provider>
   );

@@ -11,10 +11,12 @@ const UserProfile = () => {
     const [formData, setFormData] = useState({
         name: user?.name || '',
         title: user?.title || '',
-        resume: user?.resume || '',
+        resumeUrl: user?.resumeUrl || '',
         coverLetter: user?.coverLetter || ''
     });
+    const [resumeFile, setResumeFile] = useState(null);
     const [isSaved, setIsSaved] = useState(false);
+
 
     if (!user || user.role !== 'seeker') {
         return <Navigate to="/" />;
@@ -27,9 +29,42 @@ const UserProfile = () => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
-    const handleSubmit = (e) => {
+    const handleFileChange = (e) => {
+        setResumeFile(e.target.files[0]);
+    };
+
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        updateProfile(formData);
+        
+        let finalResumeUrl = formData.resumeUrl;
+
+        // Upload file if selected
+        if (resumeFile) {
+            const data = new FormData();
+            data.append('resume', resumeFile);
+            
+            try {
+               const res = await fetch('/api/applications/upload-resume', {
+                   method: 'POST',
+                   headers: {
+                       'x-auth-token': localStorage.getItem('jobnova_token')
+                   },
+                   body: data
+               });
+               const json = await res.json();
+               if(res.ok) {
+                   finalResumeUrl = json.resumeUrl;
+               } else {
+                   alert("Failed to upload resume");
+                   return;
+               }
+            } catch (err) {
+               console.error("Upload error", err);
+            }
+        }
+
+        updateProfile({ ...formData, resumeUrl: finalResumeUrl });
         setIsSaved(true);
         setTimeout(() => setIsSaved(false), 3000);
     };
@@ -72,15 +107,15 @@ const UserProfile = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Resume Link (Google Drive, Dropbox, etc.)</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Resume File (PDF/Word)</label>
                                 <input
-                                    type="url"
+                                    type="file"
                                     name="resume"
-                                    placeholder="https://..."
-                                    value={formData.resume}
-                                    onChange={handleChange}
+                                    accept=".pdf,.doc,.docx"
+                                    onChange={handleFileChange}
                                     className="w-full px-4 py-2 border border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-600 focus:outline-none"
                                 />
+                                {user?.resumeUrl && <p className="text-sm text-green-600 mt-2">Current Resume: <a href={`http://localhost:5000${user.resumeUrl}`} target="_blank" rel="noreferrer" className="underline">View File</a></p>}
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Default Cover Letter</label>
@@ -110,7 +145,7 @@ const UserProfile = () => {
                         {myApplications.length > 0 ? (
                             <div className="divide-y divide-gray-100 dark:divide-slate-800">
                                 {myApplications.map(app => {
-                                    const job = jobs.find(j => j.id === app.jobId);
+                                    const job = app.jobId || jobs.find(j => j._id === app.jobId);
                                     return (
                                         <div key={app.id} className="p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-gray-50 dark:hover:bg-slate-800/50 transition">
                                             <div className="flex gap-4 items-center">

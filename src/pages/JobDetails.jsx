@@ -15,13 +15,13 @@ const JobDetails = () => {
   const [isApplied, setIsApplied] = useState(false);
 
   // Derive job directly during render instead of effect to avoid cascading updates
-  const job = jobs.find(j => j.id === parseInt(id) || j.id.toString() === id);
+  const job = jobs.find(j => j.id === parseInt(id) || j.id?.toString() === id || j._id?.toString() === id);
 
   useEffect(() => {
     if (user && job) {
       const alreadyApplied = applications.some(app =>
-        app.jobId === job.id &&
-        app.userId === (user.id || user.email)
+        (app.jobId === job._id || app.jobId?._id === job._id) &&
+        (app.userId === user._id || app.userId === user.id)
       );
       if (alreadyApplied) setIsApplied(true);
     }
@@ -36,28 +36,28 @@ const JobDetails = () => {
     }
 
     // NEW: Check if profile has minimum requirements (e.g., resume or name at least)
-    // Assuming just name for now to allow application if no resume
-    if (!user.name) {
-      alert("Please update your profile with your name and resume before applying.");
+    if (!user.name || (!user.resumeUrl && !user.resume)) {
+      alert("Please update your profile with your name and upload a resume before applying.");
       navigate('/profile');
       return;
     }
 
-    // 2. Increase the applicant count for this specific job!
-    applyForJob(job.id, {
-      userId: user.id || user.email,
-      applicantName: user.name,
-      resume: user.resume || 'Not provided',
-      coverLetter: user.coverLetter || 'Not provided',
-    });
+    const formData = new FormData();
+    formData.append('applicantName', user.name);
+    if(user.coverLetter) {
+        formData.append('coverLetter', user.coverLetter);
+    }
 
-    // 3. Show the success modal
-    setIsApplied(true);
-
-    // 4. Redirect back to jobs page after 2 seconds
-    setTimeout(() => {
-      navigate('/jobs');
-    }, 2000);
+    applyForJob(job._id || job.id, formData)
+        .then(() => {
+            setIsApplied(true);
+            setTimeout(() => {
+              navigate('/jobs');
+            }, 2000);
+        })
+        .catch(err => {
+            alert("Failed to apply: " + err.message);
+        });
   };
 
   if (!job) return <div className="pt-32 pb-20 text-center min-h-screen dark:bg-slate-950 dark:text-white">Loading job details...</div>;

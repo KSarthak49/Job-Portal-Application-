@@ -8,4 +8,10 @@ export default defineConfig({
     react(),
     tailwindcss(), // This enables Tailwind v4
   ],
+  server: {
+    proxy: {
+      '/api': 'http://localhost:5000',
+      '/uploads': 'http://localhost:5000'
+    }
+  }
 })

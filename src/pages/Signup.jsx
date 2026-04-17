@@ -10,17 +10,22 @@ const Signup = () => {
   const [password, setPassword] = useState('');
   const [company, setCompany] = useState('');
   
-  const { login } = useAuth();
+  const { register } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (role === 'jobseeker') {
-       login({ name: name, email: email, role: 'user' });
-       navigate('/jobs');
-    } else {
-       login({ name: name, email: email, company: company, role: 'employer' });
-       navigate('/recruiter/dashboard');
+    const roleString = role === 'jobseeker' ? 'seeker' : 'employer';
+    try {
+      if (role === 'jobseeker') {
+        await register({ name, email, password, role: roleString });
+        navigate('/jobs');
+      } else {
+        await register({ name, email, password, companyName: company, role: roleString });
+        navigate('/recruiter/dashboard');
+      }
+    } catch (err) {
+      alert("Registration Failed: " + err.message);
     }
   };
 

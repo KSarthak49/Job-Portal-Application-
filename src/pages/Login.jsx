@@ -14,14 +14,17 @@ const Login = () => {
 
   const from = location.state?.from || '/';
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (role === 'jobseeker') {
-      login({ name: 'Alex Developer', email: email, role: 'user' });
-      navigate(from); 
-    } else {
-      login({ name: 'HR Manager', email: email, company: 'Welcome Back', role: 'employer' });
-      navigate('/recruiter/dashboard');
+    try {
+      const authUser = await login(email, password);
+      if (authUser.role === 'seeker' || role === 'jobseeker') {
+        navigate(from); 
+      } else {
+        navigate('/recruiter/dashboard');
+      }
+    } catch (err) {
+      alert("Login Failed: " + err.message);
     }
   };
 

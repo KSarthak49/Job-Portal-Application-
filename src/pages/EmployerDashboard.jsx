@@ -6,7 +6,7 @@ import { useJobs } from '../context/JobContext';
 
 const EmployerDashboard = () => {
   const { user } = useAuth();
-  const { jobs } = useJobs();
+  const { jobs, applications } = useJobs();
   const navigate = useNavigate();
 
   if (!user || user.role !== 'employer') {
@@ -18,7 +18,8 @@ const EmployerDashboard = () => {
     );
   }
 
-  const myJobs = jobs.filter(j => j.company === user.company);
+  const myJobs = jobs.filter(j => j.employerId === (user._id || user.id) || j.company === (user.companyName || user.company));
+
   
   // NEW: Calculate the total number of applicants across ALL of this employer's jobs
   const totalApplicants = myJobs.reduce((sum, job) => sum + (job.applicants || 0), 0);
@@ -88,6 +89,46 @@ const EmployerDashboard = () => {
           ) : (
             <div className="p-10 text-center text-gray-500 dark:text-gray-400">
               You haven't posted any jobs yet. Click "Post New Job" to get started!
+            </div>
+          )}
+        </div>
+
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white mt-12 mb-6">Recent Applications</h2>
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden shadow-sm">
+          {applications.length > 0 ? (
+            <div className="divide-y divide-gray-100 dark:divide-slate-800">
+              {applications.map(app => {
+                 const jobTitle = app.jobId?.title || jobs.find(j => j._id === app.jobId || j.id === app.jobId)?.title;
+                 return (
+                <div key={app._id || app.id} className="p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-gray-50 dark:hover:bg-slate-800/50 transition">
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white">{app.applicantName}</h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Applied for: <span className="font-semibold text-gray-700 dark:text-gray-300">{jobTitle || 'Unknown'}</span></p>
+                    <p className="text-xs text-gray-400 mt-1">Applied: {new Date(app.appliedAt).toLocaleDateString()}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className={`px-3 py-1 text-xs font-bold rounded-full ${app.status === 'Pending' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30' : 'bg-blue-100 text-blue-700'}`}>
+                      {app.status}
+                    </span>
+                    {app.resumeUrl && app.resumeUrl !== 'Not provided' ? (
+                       <a 
+                         href={app.resumeUrl.startsWith('http') ? app.resumeUrl : `http://localhost:5000${app.resumeUrl}`} 
+                         target="_blank" 
+                         rel="noreferrer"
+                         className="flex items-center gap-1 bg-teal-100 hover:bg-teal-200 text-teal-700 px-3 py-1.5 rounded-lg text-sm font-semibold transition"
+                       >
+                         View Resume
+                       </a>
+                    ) : (
+                       <span className="text-sm text-gray-400 italic">No Resume</span>
+                    )}
+                  </div>
+                </div>
+              )})}
+            </div>
+          ) : (
+            <div className="p-10 text-center text-gray-500 dark:text-gray-400">
+              No applications received yet.
             </div>
           )}
         </div>
